@@ -1,0 +1,136 @@
+## NodeFeatureRule: SmartNIC / DPU PCI device labeling
+## Covers: NVIDIA/Mellanox BlueField, Marvell/Cavium, Netronome Agilio,
+##         Intel IPU (Mount Evans), AMD/Pensando Elba
+##
+## NFD auto-labels PCI devices as:
+##   feature.node.kubernetes.io/pci-<class>_<vendor>.present
+##   feature.node.kubernetes.io/pci-<class>_<vendor>_<device>.present
+##
+## These NodeFeatureRules add semantic labels on top of those raw PCI labels.
+
+---
+# ── NVIDIA / Mellanox BlueField DPU ──────────────────────────────────────────
+apiVersion: nfd.k8s-sigs.io/v1alpha1
+kind: NodeFeatureRule
+metadata:
+  name: smartnic-mellanox-bluefield
+spec:
+  rules:
+    - name: "smartnic-mellanox-present"
+      labels:
+        "smartnic.feature.node.kubernetes.io/vendor": "mellanox"
+        "smartnic.feature.node.kubernetes.io/present": "true"
+      matchFeatures:
+        - feature: pci.device
+          matchExpressions:
+            vendor: {op: In, value: ["15b3"]}
+            class:  {op: In, value: ["0200", "0207"]}  # Ethernet / Infiniband
+
+    - name: "smartnic-bluefield2"
+      labels:
+        "smartnic.feature.node.kubernetes.io/model": "bluefield2"
+      matchFeatures:
+        - feature: pci.device
+          matchExpressions:
+            vendor: {op: In, value: ["15b3"]}
+            device: {op: In, value: ["a2d2"]}  # BlueField-2
+
+    - name: "smartnic-bluefield3"
+      labels:
+        "smartnic.feature.node.kubernetes.io/model": "bluefield3"
+      matchFeatures:
+        - feature: pci.device
+          matchExpressions:
+            vendor: {op: In, value: ["15b3"]}
+            device: {op: In, value: ["a2dc"]}  # BlueField-3
+
+---
+# ── Marvell / Cavium OCTEON ──────────────────────────────────────────────────
+apiVersion: nfd.k8s-sigs.io/v1alpha1
+kind: NodeFeatureRule
+metadata:
+  name: smartnic-marvell-octeon
+spec:
+  rules:
+    - name: "smartnic-marvell-present"
+      labels:
+        "smartnic.feature.node.kubernetes.io/vendor": "marvell"
+        "smartnic.feature.node.kubernetes.io/present": "true"
+      matchFeatures:
+        - feature: pci.device
+          matchExpressions:
+            vendor: {op: In, value: ["177d"]}
+            class:  {op: In, value: ["0200", "1200"]}
+
+---
+# ── Netronome Agilio ─────────────────────────────────────────────────────────
+apiVersion: nfd.k8s-sigs.io/v1alpha1
+kind: NodeFeatureRule
+metadata:
+  name: smartnic-netronome-agilio
+spec:
+  rules:
+    - name: "smartnic-netronome-present"
+      labels:
+        "smartnic.feature.node.kubernetes.io/vendor": "netronome"
+        "smartnic.feature.node.kubernetes.io/present": "true"
+      matchFeatures:
+        - feature: pci.device
+          matchExpressions:
+            vendor: {op: In, value: ["19ee"]}
+            class:  {op: In, value: ["0200"]}
+
+---
+# ── AMD / Pensando Elba ──────────────────────────────────────────────────────
+apiVersion: nfd.k8s-sigs.io/v1alpha1
+kind: NodeFeatureRule
+metadata:
+  name: smartnic-amd-pensando
+spec:
+  rules:
+    - name: "smartnic-pensando-present"
+      labels:
+        "smartnic.feature.node.kubernetes.io/vendor": "pensando"
+        "smartnic.feature.node.kubernetes.io/present": "true"
+      matchFeatures:
+        - feature: pci.device
+          matchExpressions:
+            vendor: {op: In, value: ["1dd8"]}
+            class:  {op: In, value: ["0200", "0b40"]}
+
+---
+# ── Intel IPU (Mount Evans / E2000) ─────────────────────────────────────────
+apiVersion: nfd.k8s-sigs.io/v1alpha1
+kind: NodeFeatureRule
+metadata:
+  name: smartnic-intel-ipu
+spec:
+  rules:
+    - name: "smartnic-intel-ipu-present"
+      labels:
+        "smartnic.feature.node.kubernetes.io/vendor": "intel-ipu"
+        "smartnic.feature.node.kubernetes.io/present": "true"
+      matchFeatures:
+        - feature: pci.device
+          matchExpressions:
+            vendor: {op: In, value: ["8086"]}
+            # Intel E2000 / Mount Evans device IDs
+            device: {op: In, value: ["1452", "1453", "1454", "1455"]}
+
+---
+# ── Generic: any node with a SmartNIC (SR-IOV capable NIC) ──────────────────
+# Catches any NIC with SR-IOV VF device class 0x0200 that isn't CPU-integrated
+apiVersion: nfd.k8s-sigs.io/v1alpha1
+kind: NodeFeatureRule
+metadata:
+  name: smartnic-sriov-capable
+spec:
+  rules:
+    - name: "smartnic-sriov-capable"
+      labels:
+        "network.feature.node.kubernetes.io/sriov-capable": "true"
+      matchFeatures:
+        - feature: pci.device
+          matchExpressions:
+            vendor: {op: In, value: ["15b3", "177d", "19ee", "1dd8", "8086", "14e4"]}
+            class:  {op: In, value: ["0200", "0207"]}

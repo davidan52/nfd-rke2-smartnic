@@ -1,0 +1,31 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: node-feature-discovery
+
+bases:
+  - ../../base
+
+# RKE2-specific patches
+patches:
+  # Tolerate RKE2 control-plane taint so NFD master can schedule there
+  - patch: |-
+      - op: add
+        path: /spec/template/spec/tolerations/-
+        value:
+          key: "node-role.kubernetes.io/control-plane"
+          operator: "Exists"
+          effect: "NoSchedule"
+    target:
+      kind: Deployment
+      name: nfd-master
+
+  # RKE2 nodes may have the cattle.io/os=linux label — add nodeSelector
+  - patch: |-
+      - op: add
+        path: /spec/template/spec/nodeSelector
+        value:
+          kubernetes.io/os: linux
+    target:
+      kind: DaemonSet
+      name: nfd-worker

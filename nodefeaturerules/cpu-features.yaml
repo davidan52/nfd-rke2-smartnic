@@ -1,0 +1,100 @@
+## NodeFeatureRule: CPU capability labeling
+## Adds human-readable labels for CPU microarchitecture families and key ISA extensions
+## Used for workload scheduling based on CPU capabilities
+
+---
+apiVersion: nfd.k8s-sigs.io/v1alpha1
+kind: NodeFeatureRule
+metadata:
+  name: cpu-avx512-capable
+spec:
+  rules:
+    - name: "cpu-avx512-capable"
+      labels:
+        "intel.feature.node.kubernetes.io/avx512": "true"
+      matchFeatures:
+        - feature: cpu.cpuid
+          matchExpressions:
+            AVX512F: {op: Exists}
+            AVX512BW: {op: Exists}
+            AVX512CD: {op: Exists}
+            AVX512DQ: {op: Exists}
+            AVX512VL: {op: Exists}
+
+---
+apiVersion: nfd.k8s-sigs.io/v1alpha1
+kind: NodeFeatureRule
+metadata:
+  name: cpu-avx2-capable
+spec:
+  rules:
+    - name: "cpu-avx2-capable"
+      labels:
+        "cpu.feature.node.kubernetes.io/avx2": "true"
+      matchFeatures:
+        - feature: cpu.cpuid
+          matchExpressions:
+            AVX2: {op: Exists}
+
+---
+apiVersion: nfd.k8s-sigs.io/v1alpha1
+kind: NodeFeatureRule
+metadata:
+  name: cpu-aes-ni
+spec:
+  rules:
+    - name: "cpu-aes-ni"
+      labels:
+        "cpu.feature.node.kubernetes.io/aes-ni": "true"
+      matchFeatures:
+        - feature: cpu.cpuid
+          matchExpressions:
+            AES: {op: Exists}
+
+---
+apiVersion: nfd.k8s-sigs.io/v1alpha1
+kind: NodeFeatureRule
+metadata:
+  name: cpu-numa-multi-node
+spec:
+  rules:
+    - name: "cpu-numa-multi-node"
+      labels:
+        "cpu.feature.node.kubernetes.io/numa": "true"
+      matchFeatures:
+        - feature: cpu.topology
+          matchExpressions:
+            # More than one NUMA node present
+            hardware_multithreading: {op: IsTrue}
+
+---
+apiVersion: nfd.k8s-sigs.io/v1alpha1
+kind: NodeFeatureRule
+metadata:
+  name: cpu-hyperthreading
+spec:
+  rules:
+    - name: "cpu-hyperthreading"
+      labels:
+        "cpu.feature.node.kubernetes.io/hyperthreading": "true"
+      matchFeatures:
+        - feature: cpu.topology
+          matchExpressions:
+            hardware_multithreading: {op: IsTrue}
+
+---
+# DPDK-ready: SSE4.2 + RDRAND required by DPDK poll-mode drivers
+apiVersion: nfd.k8s-sigs.io/v1alpha1
+kind: NodeFeatureRule
+metadata:
+  name: cpu-dpdk-ready
+spec:
+  rules:
+    - name: "cpu-dpdk-ready"
+      labels:
+        "cpu.feature.node.kubernetes.io/dpdk-ready": "true"
+      matchFeatures:
+        - feature: cpu.cpuid
+          matchExpressions:
+            SSE4: {op: Exists}
+            RDRAND: {op: Exists}

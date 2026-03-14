@@ -1,0 +1,113 @@
+## NFD Helm values for RKE2 + SmartNIC deployments
+## Chart: oci://registry.k8s.io/nfd/charts/node-feature-discovery
+## Version: v0.18.3
+
+image:
+  repository: registry.k8s.io/nfd/node-feature-discovery
+  tag: v0.18.3
+  pullPolicy: IfNotPresent
+
+master:
+  replicaCount: 1
+  # Tolerate control-plane taint so master can run on RKE2 control nodes
+  tolerations:
+    - key: "node-role.kubernetes.io/control-plane"
+      operator: "Exists"
+      effect: "NoSchedule"
+    - key: "node-role.kubernetes.io/master"
+      operator: "Exists"
+      effect: "NoSchedule"
+  nodeSelector: {}
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  # Enable NodeFeatureRule CRD processing
+  featureRulesController: true
+
+worker:
+  # Run on every node including SmartNIC-equipped nodes
+  tolerations:
+    - operator: "Exists"
+      effect: "NoSchedule"
+    - operator: "Exists"
+      effect: "NoExecute"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+  config:
+    core:
+      # Sources to enable
+      sources:
+        - cpu
+        - kernel
+        - pci
+        - network
+        - usb
+        - system
+        - local
+      labelWhiteList: ""
+      # Expose all features as labels (not just presence booleans)
+      featureLabelNamespace: "feature.node.kubernetes.io"
+
+    sources:
+      cpu:
+        cpuid:
+          # Allowlist of CPUID features to expose as labels
+          attributeBlacklist:
+            - "BMI1"
+            - "BMI2"
+          # Set to empty to allow all — or whitelist specific flags below
+          attributeWhitelist: []
+
+      pci:
+        deviceClassWhitelist:
+          # Network controllers (0200 = Ethernet, 0207 = Infiniband)
+          - "0200"
+          - "0207"
+          # Processing accelerators
+          - "1200"
+          # Co-processors
+          - "0b40"
+        deviceLabelFields:
+          - vendor
+          - device
+          - class
+          - subsystem_vendor
+          - subsystem_device
+
+      network:
+        # Expose SR-IOV capability
+        null
+
+      kernel:
+        kconfigFile: ""
+        configOpts:
+          - "NO_HZ"
+          - "NO_HZ_IDLE"
+          - "NO_HZ_FULL"
+          - "PREEMPT"
+
+      local:
+        # Enable local custom hooks in /etc/kubernetes/node-feature-discovery/source.d/
+        hooksEnabled: true
+
+# Install NodeFeatureRule CRD
+crds:
+  install: true
+
+# Topology Updater — optional, useful for NUMA-aware scheduling with SmartNICs
+topologyUpdater:
+  enable: false   # set true if using Topology Manager
+
+gc:
+  enable: true
+  replicaCount: 1

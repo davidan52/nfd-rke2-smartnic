@@ -1,0 +1,86 @@
+## NodeFeatureRule: PCI device class labeling
+## Labels nodes with presence of GPU, FPGA, NVMe, crypto accelerators, etc.
+## Useful for combined SmartNIC + accelerator workloads
+
+---
+apiVersion: nfd.k8s-sigs.io/v1alpha1
+kind: NodeFeatureRule
+metadata:
+  name: pci-gpu-present
+spec:
+  rules:
+    - name: "pci-gpu-nvidia"
+      labels:
+        "gpu.feature.node.kubernetes.io/present": "true"
+        "gpu.feature.node.kubernetes.io/vendor": "nvidia"
+      matchFeatures:
+        - feature: pci.device
+          matchExpressions:
+            vendor: {op: In, value: ["10de"]}
+            class:  {op: In, value: ["0302", "0300"]}
+
+    - name: "pci-gpu-amd"
+      labels:
+        "gpu.feature.node.kubernetes.io/present": "true"
+        "gpu.feature.node.kubernetes.io/vendor": "amd"
+      matchFeatures:
+        - feature: pci.device
+          matchExpressions:
+            vendor: {op: In, value: ["1002"]}
+            class:  {op: In, value: ["0302", "0300"]}
+
+---
+apiVersion: nfd.k8s-sigs.io/v1alpha1
+kind: NodeFeatureRule
+metadata:
+  name: pci-fpga-present
+spec:
+  rules:
+    - name: "pci-fpga-xilinx"
+      labels:
+        "fpga.feature.node.kubernetes.io/present": "true"
+        "fpga.feature.node.kubernetes.io/vendor": "xilinx"
+      matchFeatures:
+        - feature: pci.device
+          matchExpressions:
+            vendor: {op: In, value: ["10ee"]}
+
+    - name: "pci-fpga-intel"
+      labels:
+        "fpga.feature.node.kubernetes.io/present": "true"
+        "fpga.feature.node.kubernetes.io/vendor": "intel"
+      matchFeatures:
+        - feature: pci.device
+          matchExpressions:
+            vendor: {op: In, value: ["8086"]}
+            class:  {op: In, value: ["1200"]}  # Processing accelerators
+
+---
+apiVersion: nfd.k8s-sigs.io/v1alpha1
+kind: NodeFeatureRule
+metadata:
+  name: pci-nvme-present
+spec:
+  rules:
+    - name: "pci-nvme"
+      labels:
+        "storage.feature.node.kubernetes.io/nvme": "true"
+      matchFeatures:
+        - feature: pci.device
+          matchExpressions:
+            class: {op: In, value: ["0108"]}  # Non-Volatile Memory
+
+---
+apiVersion: nfd.k8s-sigs.io/v1alpha1
+kind: NodeFeatureRule
+metadata:
+  name: pci-crypto-accelerator
+spec:
+  rules:
+    - name: "pci-crypto-accel"
+      labels:
+        "crypto.feature.node.kubernetes.io/accelerator": "true"
+      matchFeatures:
+        - feature: pci.device
+          matchExpressions:
+            class: {op: In, value: ["1010"]}  # Encryption controller
